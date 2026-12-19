@@ -137,10 +137,12 @@
       ]
     }
   ],
-  "b13_8_identity": {
+  "b46_8_identity": {
     "n_terms": 64,
-    "exact_eq_B13_8": true,
-    "remainder_zero": true,
+    "exact_eq_neg_B46_8": true,
+    "strict_ZZ_exquo": true,
+    "gauss_gcd_is_one": true,
+    "coeffs_pm1": true,
     "irreducible_over_Q": true,
     "total_degree": 6
   },
@@ -220,7 +222,7 @@
         4,
         2
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 3,
@@ -229,7 +231,7 @@
         5,
         3
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 4,
@@ -238,7 +240,7 @@
         6,
         4
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 5,
@@ -247,7 +249,7 @@
         7,
         5
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 6,
@@ -256,7 +258,7 @@
         8,
         6
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 7,
@@ -265,7 +267,7 @@
         9,
         7
       ],
-      "det": 1
+      "h_eval": 1
     },
     {
       "p": 8,
@@ -274,25 +276,73 @@
         10,
         8
       ],
-      "det": 1
+      "h_eval": 1
     }
   ],
+  "source_edge_examples": {
+    "boundary_332_neg_M3_L48": true,
+    "x2_19_non_invariant": true,
+    "non_inv_2122_under_g2": true,
+    "detAB_343_invariant_and_nonzero": true,
+    "laplace_342_exact": true
+  },
+  "relaxed_453_pole": {
+    "M1": 1,
+    "M4": 1,
+    "N1": 0,
+    "numerator": 1,
+    "has_pole_at_N1_zero": true
+  },
   "exhaustive_342_chains": {
     "valid_cond4_pairs": 1383,
     "valid_cond4_pairs_posroot": 888,
-    "total_chains": 47611,
-    "distinct_chain_weights": 1409,
+    "total_chains_unfiltered": 598713,
+    "distinct_formal_weights_unfiltered": 3058,
+    "total_chains_posroot_filter": 47611,
+    "distinct_formal_weights_posroot_filter": 1409,
+    "nonzero_nonempty_chains": 13,
+    "nonzero_chains_by_k": {
+      "1": 5,
+      "2": 8
+    },
+    "distinct_nonzero_chain_weights": 12,
+    "spurious_ordered_two_weight_formal_decomps": 100,
+    "total_profiles_incl_zero": 20,
+    "total_profiles_excl_zero": 19,
     "distinct_profile_weights": 18,
-    "decomps_from_valid_chains": 0,
+    "decomps_from_nonzero_chains": 0,
     "decomps_from_all_profiles": 0
   },
-  "hyp_small_decomps": {
-    "strict_3_4_2_p2": 1,
-    "strict_4_5_3_p3": 0,
-    "strict_4_6_3_p3": 0,
-    "strict_5_6_4_p4": 0,
-    "relaxed_4_5_3_p3": 1,
-    "relaxed_4_6_3_p3": 0,
-    "relaxed_5_6_4_p4": 0
+  "hyp_small_faithful_decomps": {
+    "H2_3_4_2": {
+      "n_distinct_generator_weights": 18,
+      "n_extra_cross_block_R": 0,
+      "decomps": 1
+    },
+    "detAB_3_4_3": {
+      "n_distinct_generator_weights": 25,
+      "n_extra_cross_block_R": 0,
+      "decomps": 0
+    },
+    "H3_4_5_3": {
+      "n_distinct_generator_weights": 39,
+      "n_extra_cross_block_R": 0,
+      "decomps": 0
+    },
+    "H3_4_6_3": {
+      "n_distinct_generator_weights": 46,
+      "n_extra_cross_block_R": 0,
+      "decomps": 0
+    },
+    "H4_5_6_4": {
+      "n_distinct_generator_weights": 70,
+      "n_extra_cross_block_R": 0,
+      "decomps": 0
+    },
+    "H3_6_5_6": {
+      "n_distinct_generator_weights": 52,
+      "n_extra_cross_block_R": 1,
+      "decomps": 0
+    }
   }
 }

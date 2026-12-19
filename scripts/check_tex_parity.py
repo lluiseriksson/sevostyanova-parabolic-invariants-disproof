@@ -44,26 +44,47 @@ def main() -> None:
     audit = (ROOT / "lean" / "AuditAxioms.lean").read_text(encoding="utf-8")
 
     # Zero forbidden dashes
+    cleaned = tex.replace("leanchecker --fresh", "leanchecker FRESH")
     for bad in ["--", "\u2014", "\u2013"]:
-        # Allow --fresh inside leanchecker flag and CLI flags
-        cleaned = tex.replace("leanchecker --fresh", "leanchecker FRESH")
         assert bad not in cleaned, f"Forbidden dash {repr(bad)} found in paper/main.tex"
 
     # Author spelling check
     assert "Lluis Eriksson" in tex
-    assert "Lluís" not in tex
+    assert "Llu\u00eds" not in tex
 
     # Exact parity against results.json
-    assert f"{data['exhaustive_342_chains']['total_chains']:,}".replace(",", "{,}") in tex
-    assert f"{data['exhaustive_342_chains']['valid_cond4_pairs']:,}".replace(",", "{,}") in tex
-    assert f"{data['exhaustive_342_chains']['distinct_chain_weights']:,}".replace(",", "{,}") in tex
-    assert f"({data['b13_8_identity']['n_terms']}" in tex or f"${data['b13_8_identity']['n_terms']}$-term" in tex
-    assert f"deg {data['b13_8_identity']['total_degree']}" in tex
+    c = data["exhaustive_342_chains"]
+    for key in [
+        "valid_cond4_pairs",
+        "total_chains_unfiltered",
+        "distinct_formal_weights_unfiltered",
+        "total_chains_posroot_filter",
+        "distinct_formal_weights_posroot_filter",
+        "nonzero_nonempty_chains",
+        "distinct_nonzero_chain_weights",
+        "spurious_ordered_two_weight_formal_decomps",
+        "total_profiles_incl_zero",
+        "total_profiles_excl_zero",
+        "distinct_profile_weights",
+    ]:
+        val_fmt = f"{c[key]:,}".replace(",", "{,}")
+        assert val_fmt in tex, f"Missing {key}={val_fmt} in paper/main.tex"
+    assert c["decomps_from_nonzero_chains"] == 0
+    assert c["decomps_from_all_profiles"] == 0
+
+    b = data["b46_8_identity"]
+    assert f"{b['n_terms']} terms" in tex
+    assert f"deg {b['total_degree']}" in tex
     assert f"{len(data['symbolic_family'])} symbolic cases" in tex
+    assert "-B_{4,6}^8" in tex
+    assert "B_{1,3}^8" not in tex
+    assert "L_{(3,8)}" not in tex
+    assert "L_{(4,8)}" in tex
+    assert "det(H^{(p)})" not in tex
 
     # Exact parity of audited Lean declarations
     decls = re.findall(r"#print axioms\s+(\S+)", audit)
-    assert len(decls) == 11, f"Expected 11 audited declarations, got {len(decls)}"
+    assert len(decls) == 12, f"Expected 12 audited declarations, got {len(decls)}"
     for d in decls:
         escaped = d.replace("_", r"\_")
         assert escaped in tex, f"Missing Lean declaration {d} in paper/main.tex"
@@ -73,11 +94,14 @@ def main() -> None:
     lean_code = re.sub(r"/-.*?-/", "", lean_src, flags=re.S)
     lean_code = re.sub(r"--.*$", "", lean_code, flags=re.M)
     for tok in ["sorry", "admit", "native_decide", "axiom "]:
-        assert not re.search(rf"\b{re.escape(tok.strip())}\b", lean_code) if tok != "axiom " else tok not in lean_code, (
-            f"Forbidden Lean token {tok!r} found!"
-        )
+        if tok != "axiom ":
+            assert not re.search(rf"\b{re.escape(tok.strip())}\b", lean_code), (
+                f"Forbidden Lean token {tok!r} found!"
+            )
+        else:
+            assert tok not in lean_code, f"Forbidden Lean token {tok!r} found!"
 
-    # Verify no hardcoded git commit SHAs or false claims
+    # Verify no forbidden overclaims
     for forbidden in ["axiom-free", "proves exactness", "completely self-contained analytical proof"]:
         assert forbidden.lower() not in tex.lower(), f"Forbidden wording: {forbidden!r}"
 

@@ -1,10 +1,21 @@
 /-!
-  Pure-Init Lean 4.36.0 formalization of the weight-monoid impossibility theorems,
-  reverse block induction, boundary factorization (p = 2), and witness identities
-  disproving Sevostyanova's (2012, arXiv:1203.4899) Conjectures `conjecture-main`
-  and `Hyp-small`.
+  Pure-Init Lean 4.36.0 formalization of:
+  1. Weight-monoid impossibility for 3-block combined-minor profiles against `w(H^{(p)})`
+     (`p ≥ 2`, `n1 ≥ p+1`, `n2 ≥ p+2`, `n3 ≥ p`).
+  2. Weight-monoid impossibility for the faithful source generator family
+     `{M_r, N_d, R_h, L_{r,d}, A, B, C}` of Sevostyanova's Conjecture 3.7 (`Hyp-small`)
+     in arXiv:1203.4899v2 against:
+     - `w(H^{(p)})` (`p ≥ 3`, `n1 ≥ p+1`, `n2 ≥ p+2`, `n3 ≥ p`), and
+     - `w(det((AB)_{bot(p)}^{left(p)}))` (`p ≥ 3`, `n1 ≥ p`, `n2 ≥ p+1`, `n3 ≥ p`,
+       including `det(AB)` at `(3, 4, 3)`).
+  3. Scalar nonpositive-sum-zero helper used in trailing-block elimination.
+  4. Exact `Int` determinant witness (`p = 2`) and universal `p = 2` boundary factorization
+     identity over `Int` (15 variables).
+  5. Faithful `HypProfile` weight match for `B_{4,6}^8` at `(3, 4, 2)` (weight equality only;
+     the signed polynomial identity `H^{(2)}_{3,4,2} = -B_{4,6}^8` is proved separately).
+  6. Arithmetic formal-weight coincidence at `(4, 5, 3)` under a relaxed non-polynomial model.
 
-  No Mathlib, no `sorry`, no `native_decide`, standard axioms only.
+  No Mathlib, no `sorry`, no `admit`, no `native_decide`, standard axioms only.
 -/
 
 namespace SevostyanovaDisproof
@@ -17,16 +28,16 @@ def botInd (n a i : Nat) : Int :=
 def leftInd (d i : Nat) : Int :=
   if i < d then 1 else 0
 
-/-- Weight contribution on block 1 (`0 ≤ i < n1`) of a combined minor profile. -/
+/-- Weight contribution on block 1 (`0 ≤ i < n1`) of a combined-minor profile. -/
 def wB1 (n1 a i : Nat) : Int := botInd n1 a i
 
-/-- Weight contribution on block 2 (`0 ≤ j < n2`) of a combined minor profile. -/
+/-- Weight contribution on block 2 (`0 ≤ j < n2`) of a combined-minor profile. -/
 def wB2 (n2 b c j : Nat) : Int := botInd n2 c j - leftInd b j
 
-/-- Weight contribution on block 3 (`0 ≤ k < n3`) of a combined minor profile. -/
+/-- Weight contribution on block 3 (`0 ≤ k < n3`) of a combined-minor profile. -/
 def wB3 (d k : Nat) : Int := -leftInd d k
 
-/-- Target weight of `H^{(p)}_{n1, n2, n3}` on block 1. -/
+/-- Target weight of `H^{(p)}_{n1, n2, n3}` on block 1 (negative-character grading). -/
 def targetB1 (n1 p i : Nat) : Int :=
   botInd n1 (p + 1) i + botInd n1 (p - 1) i
 
@@ -38,7 +49,18 @@ def targetB2 (p j : Nat) : Int :=
 def targetB3 (p k : Nat) : Int :=
   -leftInd p k
 
-/-- A valid 3-block combined-minor profile `(a, b, c, d)`. -/
+/-- Target weight of `D_p = det((AB)_{bot(p)}^{left(p)})` on block 1. -/
+def targetDB1 (n1 p i : Nat) : Int :=
+  botInd n1 p i
+
+/-- Target weight of `D_p = det((AB)_{bot(p)}^{left(p)})` on block 2. -/
+def targetDB2 (_j : Nat) : Int := 0
+
+/-- Target weight of `D_p = det((AB)_{bot(p)}^{left(p)})` on block 3. -/
+def targetDB3 (p k : Nat) : Int :=
+  -leftInd p k
+
+/-- A valid 3-block combined-minor effective weight profile `(a, b, c, d)`. -/
 structure CMProfile (n1 n2 n3 : Nat) where
   a : Nat
   b : Nat
@@ -104,10 +126,10 @@ theorem sumList_le_of_le {α : Type} {f g : α → Int} {xs : List α}
     have hxs := ih (fun y hy => h y (List.Mem.tail x hy))
     omega
 
-/-- Reverse block induction lemma for arbitrary `s`-block parabolics:
-    if every factor has nonpositive weight on the last block and the sum vanishes,
-    then every factor has zero weight on the last block. -/
-theorem reverse_induction_block_zero {α : Type} {f : α → Int} {xs : List α}
+/-- Scalar helper: if every term in a finite list of integers is nonpositive and their
+    sum is zero, then every term is zero. (Used in the paper's reverse induction over
+    trailing parabolic blocks, and on block 3 below.) -/
+theorem nonpos_sum_zero_eq_zero {α : Type} {f : α → Int} {xs : List α}
     (hnp : ∀ x ∈ xs, f x ≤ 0) (hz : sumList f xs = 0) :
     ∀ x ∈ xs, f x = 0 := by
   have hnn : ∀ x ∈ xs, 0 ≤ -f x := fun x hx => by have := hnp x hx; omega
@@ -134,9 +156,9 @@ theorem botInd_zero_iff_lt {n a k : Nat} (ha : a ≤ n) (hk : 1 ≤ k) (hkn : k 
     · intro _; omega
     · intro _; omega
 
-/-- Main Theorem 1 (Disproof of `conjecture-main` for ALL `p ≥ 2`, `n1 ≥ p+1`, `n2 ≥ p+2`, `n3 ≥ p`):
-    No finite list of valid 3-block combined-minor profiles has summed weight equal to
-    the weight of `H^{(p)}_{n1, n2, n3}`. -/
+/-- Main Theorem 1 (combinatorial core for Conjecture 5.4, all `p ≥ 2`,
+    `n1 ≥ p+1`, `n2 ≥ p+2`, `n3 ≥ p`): no finite list of valid `CMProfile` records
+    has summed weight equal to `w(H^{(p)}_{n1, n2, n3})`. -/
 theorem disproof_conjecture_main_all_p
     (n1 n2 n3 p : Nat)
     (hp : 2 ≤ p) (hn1 : p + 1 ≤ n1) (hn2 : p + 2 ≤ n2) (hn3 : p ≤ n3)
@@ -260,307 +282,181 @@ theorem disproof_conjecture_main_all_p
   have hle := sumList_le_of_le hpoint
   omega
 
-/-- Generator tags for Sevostyanova's `Hyp-small` conjecture (`M, N, L, A, B, C`). -/
+/-- Generator tags for the faithful source family of Sevostyanova's Conjecture 3.7
+    (`arXiv:1203.4899v2`), including the extra cross-block base minors `R_h` arising
+    under the ordinary positive-root comparison when `n1 > n2` and `n3 > n2`. -/
 inductive HypTag where
-  | M | N | L | A | B | C
+  | M | N | R | L | A | B | C
   deriving DecidableEq, Repr
 
-/-- Weight profile of a `Hyp-small` generator in a 3-block parabolic `(n1, n2, n3)`.
-    When `relaxed = false`, `A, B, C` enforce `d2 = d1 + 1` (no intermediate root). -/
-structure HypProfile (n1 n2 n3 : Nat) (relaxed : Bool) where
+/-- Faithful weight profile of a Conjecture 3.7 generator in a 3-block parabolic `(n1, n2, n3)`.
+    Local 1-based indices: `r < s` for intermediate-block rows, `i < j` for third-block columns.
+    - `M`: adjacent-block flag minor `M_r` (`1 ≤ r ≤ min(n1, n2)`).
+    - `N`: adjacent-block flag minor `N_i` (`1 ≤ i ≤ min(n2, n3)`).
+    - `R`: cross-block base minor `R_r` (`1 ≤ r`, `n2 + r ≤ n1`, `n2 + r ≤ n3`).
+    - `L`: triangular expanded-base entry `L_{r,i}` (`r + i ≤ n2 + 1`, covering both `Φ` and `M_r N_i`).
+    - `A`: Eq. (5) with `s = r + 1`, arbitrary `i < j`, denominator `M_r`, `s + j ≤ n2 + 1`.
+    - `B`: Eq. (6) with arbitrary `r < s`, `j = i + 1`, denominator `N_i`, `s + j ≤ n2 + 1`.
+    - `C`: Eq. (7) with `s = r + 1`, `j = i + 1`, denominators `M_r N_i`, `s + j ≤ n2 + 1`. -/
+structure HypProfile (n1 n2 n3 : Nat) where
   tag : HypTag
-  a1 : Nat
-  a2 : Nat
-  d1 : Nat
-  d2 : Nat
-  ap : Nat
-  dp : Nat
+  r : Nat
+  s : Nat
+  i : Nat
+  j : Nat
   valid : match tag with
-    | .M => 1 ≤ a1 ∧ a1 ≤ n1 ∧ a1 ≤ n2
-    | .N => 1 ≤ d1 ∧ d1 ≤ n3 ∧ d1 ≤ n2
-    | .L => 1 ≤ a1 ∧ a1 ≤ n1 ∧ a1 - 1 ≤ n2 ∧ 1 ≤ d1 ∧ d1 ≤ n3 ∧ d1 - 1 ≤ n2
-    | .A => 2 ≤ a1 ∧ a1 ≤ n1 ∧ 1 ≤ d1 ∧ d1 < d2 ∧ d2 ≤ n3 ∧
-            (ap = a1 - 1 ∨ ap = a1) ∧ 1 ≤ ap ∧ ap ≤ n2 ∧
-            (relaxed = true ∨ d2 = d1 + 1)
-    | .B => 1 ≤ a2 ∧ a2 < a1 ∧ a1 ≤ n1 ∧ 1 ≤ d1 ∧ d1 < d2 ∧ d2 ≤ n3 ∧
-            (dp = d1 ∨ dp = d2) ∧ 1 ≤ dp ∧ dp ≤ n2 ∧
-            (relaxed = true ∨ d2 = d1 + 1)
-    | .C => 2 ≤ a1 ∧ a1 ≤ n1 ∧ 1 ≤ d1 ∧ d1 < d2 ∧ d2 ≤ n3 ∧
-            (ap = a1 - 1 ∨ ap = a1) ∧ 1 ≤ ap ∧ ap ≤ n2 ∧
-            (dp = d1 ∨ dp = d2) ∧ 1 ≤ dp ∧ dp ≤ n2 ∧
-            (relaxed = true ∨ d2 = d1 + 1)
+    | .M => 1 ≤ r ∧ r ≤ n1 ∧ r ≤ n2
+    | .N => 1 ≤ i ∧ i ≤ n2 ∧ i ≤ n3
+    | .R => 1 ≤ r ∧ n2 + r ≤ n1 ∧ n2 + r ≤ n3
+    | .L => 1 ≤ r ∧ r ≤ n1 ∧ 1 ≤ i ∧ i ≤ n3 ∧ r + i ≤ n2 + 1
+    | .A => 1 ≤ r ∧ s = r + 1 ∧ s ≤ n1 ∧ 1 ≤ i ∧ i < j ∧ j ≤ n3 ∧ s + j ≤ n2 + 1
+    | .B => 1 ≤ r ∧ r < s ∧ s ≤ n1 ∧ 1 ≤ i ∧ j = i + 1 ∧ j ≤ n3 ∧ s + j ≤ n2 + 1
+    | .C => 1 ≤ r ∧ s = r + 1 ∧ s ≤ n1 ∧ 1 ≤ i ∧ j = i + 1 ∧ j ≤ n3 ∧ s + j ≤ n2 + 1
 
-def hypB1 {n1 n2 n3 : Nat} {rel : Bool} (g : HypProfile n1 n2 n3 rel) (i : Nat) : Int :=
+def hypB1 {n1 n2 n3 : Nat} (g : HypProfile n1 n2 n3) (idx : Nat) : Int :=
   match g.tag with
-  | .M => botInd n1 g.a1 i
+  | .M => botInd n1 g.r idx
   | .N => 0
-  | .L => botInd n1 g.a1 i
-  | .A => botInd n1 (g.a1 - 1) i + botInd n1 g.a1 i - botInd n1 g.ap i
-  | .B => botInd n1 g.a1 i + botInd n1 g.a2 i
-  | .C => botInd n1 (g.a1 - 1) i + botInd n1 g.a1 i - botInd n1 g.ap i
+  | .R => botInd n1 (n2 + g.r) idx
+  | .L => botInd n1 g.r idx
+  | .A => botInd n1 g.s idx
+  | .B => botInd n1 g.r idx + botInd n1 g.s idx
+  | .C => botInd n1 g.s idx
 
-def hypB2 {n1 n2 n3 : Nat} {rel : Bool} (g : HypProfile n1 n2 n3 rel) (j : Nat) : Int :=
+def hypB2 {n1 n2 n3 : Nat} (g : HypProfile n1 n2 n3) (idx : Nat) : Int :=
   match g.tag with
-  | .M => -leftInd g.a1 j
-  | .N => botInd n2 g.d1 j
-  | .L => botInd n2 (g.d1 - 1) j - leftInd (g.a1 - 1) j
-  | .A => botInd n2 (g.d1 - 1) j + botInd n2 (g.d2 - 1) j
-          - leftInd (g.a1 - 2) j - leftInd (g.a1 - 1) j + leftInd g.ap j
-  | .B => botInd n2 (g.d1 - 1) j + botInd n2 (g.d2 - 1) j - botInd n2 g.dp j
-          - leftInd (g.a1 - 1) j - leftInd (g.a2 - 1) j
-  | .C => botInd n2 (g.d1 - 1) j + botInd n2 (g.d2 - 1) j - botInd n2 g.dp j
-          - leftInd (g.a1 - 2) j - leftInd (g.a1 - 1) j + leftInd g.ap j
+  | .M => -leftInd g.r idx
+  | .N => botInd n2 g.i idx
+  | .R => 0
+  | .L => botInd n2 (g.i - 1) idx - leftInd (g.r - 1) idx
+  | .A => botInd n2 (g.i - 1) idx + botInd n2 (g.j - 1) idx - leftInd (g.s - 2) idx
+  | .B => botInd n2 (g.i - 1) idx - leftInd (g.r - 1) idx - leftInd (g.s - 1) idx
+  | .C => botInd n2 (g.i - 1) idx - leftInd (g.s - 2) idx
 
-def hypB3 {n1 n2 n3 : Nat} {rel : Bool} (g : HypProfile n1 n2 n3 rel) (k : Nat) : Int :=
+def hypB3 {n1 n2 n3 : Nat} (g : HypProfile n1 n2 n3) (idx : Nat) : Int :=
   match g.tag with
   | .M => 0
-  | .N => -leftInd g.d1 k
-  | .L => -leftInd g.d1 k
-  | .A => -leftInd g.d1 k - leftInd g.d2 k
-  | .B => -leftInd g.d1 k - leftInd g.d2 k + leftInd g.dp k
-  | .C => -leftInd g.d1 k - leftInd g.d2 k + leftInd g.dp k
+  | .N => -leftInd g.i idx
+  | .R => -leftInd (n2 + g.r) idx
+  | .L => -leftInd g.i idx
+  | .A => -leftInd g.i idx - leftInd g.j idx
+  | .B => -leftInd (g.i + 1) idx
+  | .C => -leftInd (g.i + 1) idx
 
-theorem hypB1_nonneg {n1 n2 n3 : Nat} {rel : Bool}
-    (g : HypProfile n1 n2 n3 rel) (i : Nat) : 0 ≤ hypB1 g i := by
-  have hv := g.valid
-  cases htag : g.tag <;> simp only [htag] at hv <;> unfold hypB1 <;> simp only [htag]
-  · exact botInd_nonneg n1 g.a1 i
+theorem hypB1_nonneg {n1 n2 n3 : Nat} (g : HypProfile n1 n2 n3) (idx : Nat) :
+    0 ≤ hypB1 g idx := by
+  cases htag : g.tag <;> unfold hypB1 <;> simp only [htag]
+  · exact botInd_nonneg n1 g.r idx
   · omega
-  · exact botInd_nonneg n1 g.a1 i
-  · unfold botInd
-    rcases hv.2.2.2.2.2.1 with h1 | h2 <;>
-    split <;> split <;> split <;> omega
-  · have := botInd_nonneg n1 g.a1 i; have := botInd_nonneg n1 g.a2 i; omega
-  · unfold botInd
-    rcases hv.2.2.2.2.2.1 with h1 | h2 <;>
-    split <;> split <;> split <;> omega
+  · exact botInd_nonneg n1 (n2 + g.r) idx
+  · exact botInd_nonneg n1 g.r idx
+  · exact botInd_nonneg n1 g.s idx
+  · have := botInd_nonneg n1 g.r idx; have := botInd_nonneg n1 g.s idx; omega
+  · exact botInd_nonneg n1 g.s idx
 
-theorem hypB3_nonpos {n1 n2 n3 : Nat} {rel : Bool}
-    (g : HypProfile n1 n2 n3 rel) (k : Nat) : hypB3 g k ≤ 0 := by
-  have hv := g.valid
-  cases htag : g.tag <;> simp only [htag] at hv <;> unfold hypB3 <;> simp only [htag]
+theorem hypB3_nonpos {n1 n2 n3 : Nat} (g : HypProfile n1 n2 n3) (idx : Nat) :
+    hypB3 g idx ≤ 0 := by
+  cases htag : g.tag <;> unfold hypB3 <;> simp only [htag]
   · omega
-  · have := leftInd_nonneg g.d1 k; omega
-  · have := leftInd_nonneg g.d1 k; omega
-  · have := leftInd_nonneg g.d1 k; have := leftInd_nonneg g.d2 k; omega
-  · unfold leftInd
-    rcases hv.2.2.2.2.2.2.1 with h1 | h2 <;>
-    split <;> split <;> split <;> omega
-  · unfold leftInd
-    rcases hv.2.2.2.2.2.2.2.2.1 with h1 | h2 <;>
-    split <;> split <;> split <;> omega
+  · have := leftInd_nonneg g.i idx; omega
+  · have := leftInd_nonneg (n2 + g.r) idx; omega
+  · have := leftInd_nonneg g.i idx; omega
+  · have := leftInd_nonneg g.i idx; have := leftInd_nonneg g.j idx; omega
+  · have := leftInd_nonneg (g.i + 1) idx; omega
+  · have := leftInd_nonneg (g.i + 1) idx; omega
 
-theorem hyp_strict_pointwise_B2_B3
-    {n1 n2 n3 p : Nat} (hp : 3 ≤ p) (hn2 : p + 2 ≤ n2)
-    (g : HypProfile n1 n2 n3 false)
-    (hB1_zero : ∀ i, i < n1 - (p + 1) → hypB1 g i = 0)
-    (hB3_zero : ∀ k, p ≤ k → k < n3 → hypB3 g k = 0) :
+/-- Unified pointwise obstruction for the faithful Conjecture 3.7 generator family:
+    for any cutoff `B ≥ 1` with `B < n2` and any `p ≥ 3`, if `g` vanishes on `B1` below
+    the last `B` rows, then `hypB2 g (n2 - 1) ≥ 0`, and equality forces `hypB3 g (p - 1) = 0`. -/
+theorem hyp_faithful_pointwise_B2_B3
+    {n1 n2 n3 B p : Nat} (hp : 3 ≤ p) (hB : B < n2)
+    (g : HypProfile n1 n2 n3)
+    (hB1_zero : ∀ idx, idx < n1 - B → hypB1 g idx = 0) :
     0 ≤ hypB2 g (n2 - 1) ∧ (hypB2 g (n2 - 1) = 0 → hypB3 g (p - 1) = 0) := by
   have hv := g.valid
   cases htag : g.tag <;> simp only [htag] at hv
-  · have hle : g.a1 ≤ p + 1 := by
-      by_cases hgt : p + 2 ≤ n1
-      · have hz := hB1_zero (n1 - (p + 2)) (by omega)
+  · have hle : g.r ≤ B := by
+      by_cases hgt : B + 1 ≤ n1
+      · have hz := hB1_zero (n1 - (B + 1)) (by omega)
         unfold hypB1 botInd at hz; simp only [htag] at hz; split at hz <;> omega
       · have := hv.2.1; omega
     unfold hypB2 hypB3; simp only [htag]; unfold leftInd
     exact ⟨by split <;> omega, fun _ => trivial⟩
-  · have hdle : g.d1 ≤ p := by
-      by_cases hgt : p < n3
-      · have hz := hB3_zero p (by omega) hgt
-        unfold hypB3 leftInd at hz; simp only [htag] at hz; split at hz <;> omega
-      · have := hv.2.1; omega
-    unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
+  · unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
     constructor
     · split <;> omega
     · intro h; split at h
       · cases h
-      · split <;> omega
-  · have hle : g.a1 ≤ p + 1 := by
-      by_cases hgt : p + 2 ≤ n1
-      · have hz := hB1_zero (n1 - (p + 2)) (by omega)
+      · omega
+  · have hfalse : False := by
+      have hgt : B + 1 ≤ n1 := by omega
+      have hz := hB1_zero (n1 - (B + 1)) (by omega)
+      unfold hypB1 botInd at hz; simp only [htag] at hz; split at hz <;> omega
+    exact False.elim hfalse
+  · have hle : g.r ≤ B := by
+      by_cases hgt : B + 1 ≤ n1
+      · have hz := hB1_zero (n1 - (B + 1)) (by omega)
         unfold hypB1 botInd at hz; simp only [htag] at hz; split at hz <;> omega
       · have := hv.2.1; omega
-    have hdle : g.d1 ≤ p := by
-      by_cases hgt : p < n3
-      · have hz := hB3_zero p (by omega) hgt
-        unfold hypB3 leftInd at hz; simp only [htag] at hz; split at hz <;> omega
-      · have := hv.2.2.2.2.1; omega
     unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
     constructor
     · split <;> split <;> omega
     · intro h; split at h <;> split at h <;> split <;> omega
-  · have hneg_le : leftInd (g.a1 - 2) (n2 - 1) + leftInd (g.a1 - 1) (n2 - 1) - leftInd g.ap (n2 - 1) ≤ 0 := by
-      have ha1_eff : (if g.ap = g.a1 then g.a1 - 1 else g.a1) ≤ p + 1 := by
-        by_cases hgt : p + 2 ≤ n1
-        · have hz := hB1_zero (n1 - (p + 2)) (by omega)
-          unfold hypB1 botInd at hz; simp only [htag] at hz
-          rcases hv.2.2.2.2.2.1 with h1 | h2
-          · have hne : g.ap ≠ g.a1 := by have := hv.1; omega
-            rw [h1] at hz; simp only [hne, ↓reduceIte]
-            split at hz <;> split at hz <;> omega
-          · rw [h2] at hz ⊢; simp only [↓reduceIte]
-            split at hz <;> split at hz <;> omega
-        · have := hv.2.1; split <;> omega
-      rcases hv.2.2.2.2.2.1 with h1 | h2
-      · have : g.a1 ≤ p + 1 := by
-          have hne : g.ap ≠ g.a1 := by have := hv.1; omega
-          simpa [hne] using ha1_eff
-        unfold leftInd; rw [h1]; split <;> split <;> omega
-      · have : g.a1 - 1 ≤ p + 1 := by simpa [h2] using ha1_eff
-        unfold leftInd; rw [h2]; split <;> split <;> split <;> omega
-    have hdle : g.d2 ≤ p := by
-      by_cases hgt : p < n3
-      · have hz := hB3_zero p (by omega) hgt
-        unfold hypB3 leftInd at hz; simp only [htag] at hz
-        split at hz <;> split at hz <;> omega
-      · have := hv.2.2.2.2.1; omega
-    have hstep : g.d2 = g.d1 + 1 := by
-      rcases hv.2.2.2.2.2.2.2.2 with hfalse | heq
-      · cases hfalse
-      · exact heq
-    have hB2ge : botInd n2 (g.d1 - 1) (n2 - 1) + botInd n2 (g.d2 - 1) (n2 - 1) ≤ hypB2 g (n2 - 1) := by
-      unfold hypB2; simp only [htag]; omega
-    unfold hypB3; simp only [htag]; unfold botInd at hB2ge; unfold leftInd
+  · have hle : g.s ≤ B := by
+      by_cases hgt : B + 1 ≤ n1
+      · have hz := hB1_zero (n1 - (B + 1)) (by omega)
+        unfold hypB1 botInd at hz; simp only [htag] at hz; split at hz <;> omega
+      · have := hv.2.2.1; omega
+    unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
     constructor
-    · split at hB2ge <;> split at hB2ge <;> omega
-    · intro h
-      split at hB2ge <;> split at hB2ge <;> split <;> split <;> omega
-  · have hle : g.a1 ≤ p + 1 ∧ g.a2 ≤ p + 1 := by
-      by_cases hgt : p + 2 ≤ n1
-      · have hz := hB1_zero (n1 - (p + 2)) (by omega)
+    · split <;> split <;> split <;> omega
+    · intro h; split at h <;> split at h <;> split at h <;> omega
+  · have hle : g.r ≤ B ∧ g.s ≤ B := by
+      by_cases hgt : B + 1 ≤ n1
+      · have hz := hB1_zero (n1 - (B + 1)) (by omega)
         unfold hypB1 botInd at hz; simp only [htag] at hz
         split at hz <;> split at hz <;> omega
-      · exact ⟨by have := hv.2.2.1; omega, by have := hv.2.1; have := hv.2.2.1; omega⟩
-    have hdle : g.d1 ≤ p ∧ (g.dp = g.d1 → g.d2 ≤ p) := by
-      constructor
-      · by_cases hgt : p < n3
-        · have hz := hB3_zero p (by omega) hgt
-          unfold hypB3 leftInd at hz; simp only [htag] at hz
-          rcases hv.2.2.2.2.2.2.1 with h1 | h2
-          · rw [h1] at hz; split at hz <;> split at hz <;> omega
-          · rw [h2] at hz; split at hz <;> split at hz <;> omega
-        · have := hv.2.2.2.2.1; omega
-      · intro h1
-        by_cases hgt : p < n3
-        · have hz := hB3_zero p (by omega) hgt
-          unfold hypB3 leftInd at hz; simp only [htag] at hz
-          rw [h1] at hz; split at hz <;> split at hz <;> omega
-        · have := hv.2.2.2.2.2.1; omega
-    have hstep : g.d2 = g.d1 + 1 := by
-      rcases hv.2.2.2.2.2.2.2.2.2 with hfalse | heq
-      · cases hfalse
-      · exact heq
+      · exact ⟨by omega, by omega⟩
     unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
-    have hdp := hv.2.2.2.2.2.2.1
     constructor
-    · rcases hdp with hd1 | hd2
-      · have hd2le := hdle.2 hd1
-        rw [hd1]; split <;> split <;> split <;> split <;> split <;> omega
-      · have hd1le := hdle.1
-        rw [hd2]; split <;> split <;> split <;> split <;> split <;> omega
-    · intro h
-      rcases hdp with hd1 | hd2
-      · have hd2le := hdle.2 hd1
-        rw [hd1] at h ⊢
-        split at h <;> split at h <;> split at h <;> split at h <;> split at h <;>
-          (try split) <;> (try split) <;> omega
-      · have hd1le := hdle.1
-        rw [hd2] at h ⊢
-        split at h <;> split at h <;> split at h <;> split at h <;> split at h <;>
-          (try split) <;> (try split) <;> omega
-  · have hneg_le : leftInd (g.a1 - 2) (n2 - 1) + leftInd (g.a1 - 1) (n2 - 1) - leftInd g.ap (n2 - 1) ≤ 0 := by
-      have ha1_eff : (if g.ap = g.a1 then g.a1 - 1 else g.a1) ≤ p + 1 := by
-        by_cases hgt : p + 2 ≤ n1
-        · have hz := hB1_zero (n1 - (p + 2)) (by omega)
-          unfold hypB1 botInd at hz; simp only [htag] at hz
-          rcases hv.2.2.2.2.2.1 with h1 | h2
-          · have hne : g.ap ≠ g.a1 := by have := hv.1; omega
-            rw [h1] at hz; simp only [hne, ↓reduceIte]
-            split at hz <;> split at hz <;> omega
-          · rw [h2] at hz ⊢; simp only [↓reduceIte]
-            split at hz <;> split at hz <;> omega
-        · have := hv.2.1; split <;> omega
-      rcases hv.2.2.2.2.2.1 with h1 | h2
-      · have : g.a1 ≤ p + 1 := by
-          have hne : g.ap ≠ g.a1 := by have := hv.1; omega
-          simpa [hne] using ha1_eff
-        unfold leftInd; rw [h1]; split <;> split <;> omega
-      · have : g.a1 - 1 ≤ p + 1 := by simpa [h2] using ha1_eff
-        unfold leftInd; rw [h2]; split <;> split <;> split <;> omega
-    have hdle : g.d1 ≤ p ∧ (g.dp = g.d1 → g.d2 ≤ p) := by
-      constructor
-      · by_cases hgt : p < n3
-        · have hz := hB3_zero p (by omega) hgt
-          unfold hypB3 leftInd at hz; simp only [htag] at hz
-          rcases hv.2.2.2.2.2.2.2.2.1 with h1 | h2
-          · rw [h1] at hz; split at hz <;> split at hz <;> omega
-          · rw [h2] at hz; split at hz <;> split at hz <;> omega
-        · have := hv.2.2.1; omega
-      · intro h1
-        by_cases hgt : p < n3
-        · have hz := hB3_zero p (by omega) hgt
-          unfold hypB3 leftInd at hz; simp only [htag] at hz
-          rw [h1] at hz; split at hz <;> split at hz <;> omega
-        · have := hv.2.2.2.2.1; omega
-    have hstep : g.d2 = g.d1 + 1 := by
-      rcases hv.2.2.2.2.2.2.2.2.2.2.2 with hfalse | heq
-      · cases hfalse
-      · exact heq
-    have hB2ge :
-        botInd n2 (g.d1 - 1) (n2 - 1) + botInd n2 (g.d2 - 1) (n2 - 1) - botInd n2 g.dp (n2 - 1) ≤ hypB2 g (n2 - 1) := by
-      unfold hypB2; simp only [htag]; omega
-    unfold hypB3; simp only [htag]; unfold botInd at hB2ge; unfold leftInd
-    have hdp := hv.2.2.2.2.2.2.2.2.1
+    · split <;> split <;> split <;> omega
+    · intro h; split at h <;> split at h <;> split at h <;> (try split) <;> omega
+  · have hle : g.s ≤ B := by
+      by_cases hgt : B + 1 ≤ n1
+      · have hz := hB1_zero (n1 - (B + 1)) (by omega)
+        unfold hypB1 botInd at hz; simp only [htag] at hz; split at hz <;> omega
+      · have := hv.2.2.1; omega
+    unfold hypB2 hypB3; simp only [htag]; unfold botInd leftInd
     constructor
-    · rcases hdp with hd1 | hd2
-      · have hd2le := hdle.2 hd1
-        rw [hd1] at hB2ge; split at hB2ge <;> split at hB2ge <;> split at hB2ge <;> omega
-      · have hd1le := hdle.1
-        rw [hd2] at hB2ge; split at hB2ge <;> split at hB2ge <;> split at hB2ge <;> omega
-    · intro h
-      rcases hdp with hd1 | hd2
-      · have hd2le := hdle.2 hd1
-        rw [hd1] at hB2ge ⊢
-        split at hB2ge <;> split at hB2ge <;> split at hB2ge <;>
-          (try split) <;> (try split) <;> omega
-      · have hd1le := hdle.1
-        rw [hd2] at hB2ge ⊢
-        split at hB2ge <;> split at hB2ge <;> split at hB2ge <;>
-          (try split) <;> (try split) <;> omega
+    · split <;> split <;> omega
+    · intro h; split at h <;> split at h <;> split <;> omega
 
-/-- Main Theorem 2 (Complete disproof of Sevostyanova's `Hyp-small`):
-    For ALL `p ≥ 3`, `n1 ≥ p + 1`, `n2 ≥ p + 2`, `n3 ≥ p`, NO finite list of strict
-    `Hyp-small` generators `(M, N, L, A, B, C)` has summed weight equal to `w(H^{(p)})`. -/
+/-- Main Theorem 2A (Faithful Conjecture 3.7 vs `H^{(p)}`):
+    for ALL `p ≥ 3`, `n1 ≥ p + 1`, `n2 ≥ p + 2`, `n3 ≥ p`, no finite list of faithful
+    Conjecture 3.7 generators `{M, N, R, L, A, B, C}` has summed weight `w(H^{(p)})`. -/
 theorem disproof_hyp_small_all_p
     (n1 n2 n3 p : Nat)
     (hp : 3 ≤ p) (hn1 : p + 1 ≤ n1) (hn2 : p + 2 ≤ n2) (hn3 : p ≤ n3)
-    (gs : List (HypProfile n1 n2 n3 false))
-    (hB1 : ∀ i, i < n1 → sumList (fun g => hypB1 g i) gs = targetB1 n1 p i)
-    (hB2 : ∀ j, j < n2 → sumList (fun g => hypB2 g j) gs = targetB2 p j)
-    (hB3 : ∀ k, k < n3 → sumList (fun g => hypB3 g k) gs = targetB3 p k) :
+    (gs : List (HypProfile n1 n2 n3))
+    (hB1 : ∀ idx, idx < n1 → sumList (fun g => hypB1 g idx) gs = targetB1 n1 p idx)
+    (hB2 : ∀ idx, idx < n2 → sumList (fun g => hypB2 g idx) gs = targetB2 p idx)
+    (hB3 : ∀ idx, idx < n3 → sumList (fun g => hypB3 g idx) gs = targetB3 p idx) :
     False := by
-  have hB1_zero : ∀ g ∈ gs, ∀ i, i < n1 - (p + 1) → hypB1 g i = 0 := by
-    intro g hg i hi
-    have hz := hB1 i (by omega)
-    have ht : targetB1 n1 p i = 0 := by unfold targetB1 botInd; split <;> split <;> omega
+  have hB1_zero : ∀ g ∈ gs, ∀ idx, idx < n1 - (p + 1) → hypB1 g idx = 0 := by
+    intro g hg idx hidx
+    have hz := hB1 idx (by omega)
+    have ht : targetB1 n1 p idx = 0 := by unfold targetB1 botInd; split <;> split <;> omega
     rw [ht] at hz
-    exact sumList_eq_zero_of_nonneg (fun h _ => hypB1_nonneg h i) hz g hg
-  have hB3_zero : ∀ g ∈ gs, ∀ k, p ≤ k → k < n3 → hypB3 g k = 0 := by
-    intro g hg k hk hkn
-    have hz := hB3 k hkn
-    have ht : targetB3 p k = 0 := by unfold targetB3 leftInd; split <;> omega
-    rw [ht] at hz
-    exact reverse_induction_block_zero (fun h _ => hypB3_nonpos h k) hz g hg
+    exact sumList_eq_zero_of_nonneg (fun h _ => hypB1_nonneg h idx) hz g hg
   have hpt : ∀ g ∈ gs, 0 ≤ hypB2 g (n2 - 1) ∧ (hypB2 g (n2 - 1) = 0 → hypB3 g (p - 1) = 0) :=
-    fun g hg => hyp_strict_pointwise_B2_B3 hp hn2 g (hB1_zero g hg) (hB3_zero g hg)
+    fun g hg => hyp_faithful_pointwise_B2_B3 hp (by omega : p + 1 < n2) g (hB1_zero g hg)
   have hsum_last := hB2 (n2 - 1) (by omega)
   have ht_last : targetB2 p (n2 - 1) = 0 := by unfold targetB2 leftInd; split <;> omega
   rw [ht_last] at hsum_last
   have hall_b2 := sumList_eq_zero_of_nonneg (fun g hg => (hpt g hg).1) hsum_last
   have hall_b3 : ∀ g ∈ gs, hypB3 g (p - 1) = 0 := fun g hg => (hpt g hg).2 (hall_b2 g hg)
   have hsum_b3_zero : sumList (fun g => hypB3 g (p - 1)) gs = 0 := by
-    have : ∀ xs : List (HypProfile n1 n2 n3 false),
+    have : ∀ xs : List (HypProfile n1 n2 n3),
         (∀ g ∈ xs, hypB3 g (p - 1) = 0) → sumList (fun g => hypB3 g (p - 1)) xs = 0 := by
       intro xs hxs
       induction xs with
@@ -571,6 +467,46 @@ theorem disproof_hyp_small_all_p
     exact this gs hall_b3
   have hk := hB3 (p - 1) (by omega)
   have htk : targetB3 p (p - 1) = -1 := by unfold targetB3 leftInd; split <;> omega
+  rw [htk, hsum_b3_zero] at hk
+  omega
+
+/-- Main Theorem 2B (Faithful Conjecture 3.7 vs `D_p = det((AB)_{bot(p)}^{left(p)})`):
+    for ALL `p ≥ 3`, `n1 ≥ p`, `n2 ≥ p + 1`, `n3 ≥ p` (starting at `(3, 4, 3)`, `n = 10`),
+    no finite list of faithful Conjecture 3.7 generators `{M, N, R, L, A, B, C}` has
+    summed weight equal to `w(D_p) = alpha(p) - delta(p)`. -/
+theorem disproof_hyp_small_detAB_all_p
+    (n1 n2 n3 p : Nat)
+    (hp : 3 ≤ p) (hn1 : p ≤ n1) (hn2 : p + 1 ≤ n2) (hn3 : p ≤ n3)
+    (gs : List (HypProfile n1 n2 n3))
+    (hB1 : ∀ idx, idx < n1 → sumList (fun g => hypB1 g idx) gs = targetDB1 n1 p idx)
+    (hB2 : ∀ idx, idx < n2 → sumList (fun g => hypB2 g idx) gs = targetDB2 idx)
+    (hB3 : ∀ idx, idx < n3 → sumList (fun g => hypB3 g idx) gs = targetDB3 p idx) :
+    False := by
+  have hB1_zero : ∀ g ∈ gs, ∀ idx, idx < n1 - p → hypB1 g idx = 0 := by
+    intro g hg idx hidx
+    have hz := hB1 idx (by omega)
+    have ht : targetDB1 n1 p idx = 0 := by unfold targetDB1 botInd; split <;> omega
+    rw [ht] at hz
+    exact sumList_eq_zero_of_nonneg (fun h _ => hypB1_nonneg h idx) hz g hg
+  have hpt : ∀ g ∈ gs, 0 ≤ hypB2 g (n2 - 1) ∧ (hypB2 g (n2 - 1) = 0 → hypB3 g (p - 1) = 0) :=
+    fun g hg => hyp_faithful_pointwise_B2_B3 hp (by omega : p < n2) g (hB1_zero g hg)
+  have hsum_last := hB2 (n2 - 1) (by omega)
+  have ht_last : targetDB2 (n2 - 1) = 0 := rfl
+  rw [ht_last] at hsum_last
+  have hall_b2 := sumList_eq_zero_of_nonneg (fun g hg => (hpt g hg).1) hsum_last
+  have hall_b3 : ∀ g ∈ gs, hypB3 g (p - 1) = 0 := fun g hg => (hpt g hg).2 (hall_b2 g hg)
+  have hsum_b3_zero : sumList (fun g => hypB3 g (p - 1)) gs = 0 := by
+    have : ∀ xs : List (HypProfile n1 n2 n3),
+        (∀ g ∈ xs, hypB3 g (p - 1) = 0) → sumList (fun g => hypB3 g (p - 1)) xs = 0 := by
+      intro xs hxs
+      induction xs with
+      | nil => simp [sumList]
+      | cons x xs ih =>
+        simp only [sumList]
+        rw [hxs x (List.Mem.head xs), ih (fun y hy => hxs y (List.Mem.tail x hy))]; omega
+    exact this gs hall_b3
+  have hk := hB3 (p - 1) (by omega)
+  have htk : targetDB3 p (p - 1) = -1 := by unfold targetDB3 leftInd; split <;> omega
   rw [htk, hsum_b3_zero] at hk
   omega
 
@@ -592,7 +528,7 @@ def det4
   + m13 * det3 m21 m22 m24 m31 m32 m34 m41 m42 m44
   - m14 * det3 m21 m22 m23 m31 m32 m33 m41 m42 m43
 
-/-- Exact evaluation of `H^{(2)}` on the lower-unitriangular `0/1` witness equals `1`. -/
+/-- Exact evaluation of the `p = 2` lower-unitriangular bordered witness matrix equals `1`. -/
 theorem witness_p2_det_one :
     det4 1 0 0 0
          0 1 0 0
@@ -600,34 +536,29 @@ theorem witness_p2_det_one :
          1 0 0 1 = 1 := by
   decide
 
-/-- Exact weight equality showing `B_{1,3}^8` in `(3, 4, 2)` shares `w(H^{(2)}_{3,4,2})`. -/
-theorem b13_8_matches_H2_target :
-    (∀ i, i < 3 → botInd 3 3 i + botInd 3 1 i = targetB1 3 2 i) ∧
-    (∀ j, j < 4 → -leftInd 2 j + botInd 4 1 j - botInd 4 1 j = targetB2 2 j) ∧
-    (∀ k, k < 2 → -leftInd 2 k - leftInd 1 k + leftInd 1 k = targetB3 2 k) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i hi; unfold targetB1 botInd; split <;> split <;> omega
-  · intro j hj; unfold targetB2 leftInd; omega
-  · intro k hk; unfold targetB3 leftInd; omega
-
-/-- Constructive witness showing why `n2 ≥ p + 3` is needed under the relaxed rule
-    (`d2 > d1` allowed): at `(4, 5, 3), p = 3`, `C(2, 1, 3, ap=1, dp=1) + M_4` hits target. -/
-theorem hyp_small_relaxed_453_coincidence :
-    let c : HypProfile 4 5 3 true :=
-      { tag := .C, a1 := 2, a2 := 0, d1 := 1, d2 := 3, ap := 1, dp := 1,
-        valid := by decide }
-    let m : HypProfile 4 5 3 true :=
-      { tag := .M, a1 := 4, a2 := 0, d1 := 0, d2 := 0, ap := 0, dp := 0,
-        valid := by decide }
-    (∀ i, i < 4 → sumList (fun g => hypB1 g i) [c, m] = targetB1 4 3 i) ∧
-    (∀ j, j < 5 → sumList (fun g => hypB2 g j) [c, m] = targetB2 3 j) ∧
-    (∀ k, k < 3 → sumList (fun g => hypB3 g k) [c, m] = targetB3 3 k) := by
+/-- The faithful `HypProfile` record for Sevostyanova's `B_{4,6}^8` (`r=1, s=3, i=1, j=2`)
+    in `(3, 4, 2)` has weight equal to `w(H^{(2)}_{3,4,2})`. Note: weight equality does not
+    capture sign or polynomial identity; `H^{(2)}_{3,4,2} = -B_{4,6}^8` is verified over `Z[x]`. -/
+theorem b46_8_matches_H2_target :
+    let b : HypProfile 3 4 2 :=
+      { tag := .B, r := 1, s := 3, i := 1, j := 2, valid := by decide }
+    (∀ idx, idx < 3 → hypB1 b idx = targetB1 3 2 idx) ∧
+    (∀ idx, idx < 4 → hypB2 b idx = targetB2 2 idx) ∧
+    (∀ idx, idx < 2 → hypB3 b idx = targetB3 2 idx) := by
   decide
 
-/-- Generalized Cauchy-Binet identity for the `p = 2` bordered determinant:
-    `det4(a31, a32, 0, 0; a11, a12, ab11, ab12; a21, a22, ab21, ab22; a31, a32, ab31, ab32)`
-    equals `sum_{r < s} (a31 * det3(A_{[2,r,s]}) - a32 * det3(A_{[1,r,s]})) * det2(B_{[r,s]})`
-    for `n2 = 3`, specializing to `-det3(A) * det2(ab31, ab32, b31, b32)` over ALL `Int`! -/
+/-- Pure arithmetic record of the formal weight coincidence at `(4, 5, 3), p = 3`:
+    the weight of `M_4` plus the weight of a relaxed (non-polynomial, pole at `N_1 = 0`)
+    `C`-type expression `(a=2, d1=1, d2=3, a'=1, d'=1)` equals `w^{(3)}`. -/
+theorem relaxed_453_weight_coincidence :
+    let wM4  : List Int := [1, 1, 1, 1, -1, -1, -1, -1, 0,  0,  0,  0]
+    let wC   : List Int := [0, 0, 1, 1,  0,  0,  0,  1, 0, -1, -1, -1]
+    let wTgt : List Int := [1, 1, 2, 2, -1, -1, -1,  0, 0, -1, -1, -1]
+    List.zipWith (· + ·) wM4 wC = wTgt := by
+  decide
+
+/-- Universal `p = 2` boundary factorization identity over `Int` in 15 variables:
+    `H^{(2)}_{3,3,2}(A, B) = -det3(A) * det2(ab31, ab32, b31, b32)`. -/
 theorem boundary_factorization_p2
     (a11 a12 a13 a21 a22 a23 a31 a32 a33 b11 b12 b21 b22 b31 b32 : Int) :
     let ab11 := a11 * b11 + a12 * b21 + a13 * b31
