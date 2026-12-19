@@ -1,0 +1,298 @@
+{
+  "symbolic_family": [
+    {
+      "blocks": [
+        3,
+        4,
+        2
+      ],
+      "p": 2,
+      "n": 9,
+      "n_terms": 64,
+      "n_invariant": true,
+      "weight": [
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        -1,
+        -1
+      ]
+    },
+    {
+      "blocks": [
+        3,
+        5,
+        2
+      ],
+      "p": 2,
+      "n": 10,
+      "n_terms": 120,
+      "n_invariant": true,
+      "weight": [
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        0,
+        -1,
+        -1
+      ]
+    },
+    {
+      "blocks": [
+        4,
+        4,
+        2
+      ],
+      "p": 2,
+      "n": 10,
+      "n_terms": 64,
+      "n_invariant": true,
+      "weight": [
+        0,
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        -1,
+        -1
+      ]
+    },
+    {
+      "blocks": [
+        3,
+        4,
+        3
+      ],
+      "p": 2,
+      "n": 10,
+      "n_terms": 64,
+      "n_invariant": true,
+      "weight": [
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        -1,
+        -1,
+        0
+      ]
+    },
+    {
+      "blocks": [
+        3,
+        4,
+        2,
+        1
+      ],
+      "p": 2,
+      "n": 10,
+      "n_terms": 64,
+      "n_invariant": true,
+      "weight": [
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        0,
+        -1,
+        -1,
+        0
+      ]
+    },
+    {
+      "blocks": [
+        3,
+        3,
+        2
+      ],
+      "p": 2,
+      "n": 8,
+      "n_terms": 24,
+      "n_invariant": true,
+      "weight": [
+        1,
+        1,
+        2,
+        -1,
+        -1,
+        0,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "b13_8_identity": {
+    "n_terms": 64,
+    "exact_eq_B13_8": true,
+    "remainder_zero": true,
+    "irreducible_over_Q": true,
+    "total_degree": 6
+  },
+  "p2_boundary_symbolic_exact": true,
+  "boundary_factorization_int": [
+    {
+      "p": 2,
+      "blocks": [
+        3,
+        3,
+        2
+      ],
+      "sign": -1,
+      "h_val": "-1440",
+      "det_A": "96",
+      "q_val": "15",
+      "exact_match": true
+    },
+    {
+      "p": 3,
+      "blocks": [
+        4,
+        4,
+        3
+      ],
+      "sign": 1,
+      "h_val": "5190480",
+      "det_A": "2160",
+      "q_val": "2403",
+      "exact_match": true
+    },
+    {
+      "p": 4,
+      "blocks": [
+        5,
+        5,
+        4
+      ],
+      "sign": -1,
+      "h_val": "2073400243200",
+      "det_A": "116160",
+      "q_val": "-17849520",
+      "exact_match": true
+    },
+    {
+      "p": 5,
+      "blocks": [
+        6,
+        6,
+        5
+      ],
+      "sign": 1,
+      "h_val": "6208840396072157184",
+      "det_A": "-11372544",
+      "q_val": "-545949999936",
+      "exact_match": true
+    },
+    {
+      "p": 6,
+      "blocks": [
+        7,
+        7,
+        6
+      ],
+      "sign": -1,
+      "h_val": "-96086392320115084942689435648",
+      "det_A": "-259347972096",
+      "q_val": "-370492167505932288",
+      "exact_match": true
+    }
+  ],
+  "witness_unitriangular": [
+    {
+      "p": 2,
+      "blocks": [
+        3,
+        4,
+        2
+      ],
+      "det": 1
+    },
+    {
+      "p": 3,
+      "blocks": [
+        4,
+        5,
+        3
+      ],
+      "det": 1
+    },
+    {
+      "p": 4,
+      "blocks": [
+        5,
+        6,
+        4
+      ],
+      "det": 1
+    },
+    {
+      "p": 5,
+      "blocks": [
+        6,
+        7,
+        5
+      ],
+      "det": 1
+    },
+    {
+      "p": 6,
+      "blocks": [
+        7,
+        8,
+        6
+      ],
+      "det": 1
+    },
+    {
+      "p": 7,
+      "blocks": [
+        8,
+        9,
+        7
+      ],
+      "det": 1
+    },
+    {
+      "p": 8,
+      "blocks": [
+        9,
+        10,
+        8
+      ],
+      "det": 1
+    }
+  ],
+  "exhaustive_342_chains": {
+    "valid_cond4_pairs": 1383,
+    "valid_cond4_pairs_posroot": 888,
+    "total_chains": 47611,
+    "distinct_chain_weights": 1409,
+    "distinct_profile_weights": 18,
+    "decomps_from_valid_chains": 0,
+    "decomps_from_all_profiles": 0
+  },
+  "hyp_small_decomps": {
+    "strict_3_4_2_p2": 1,
+    "strict_4_5_3_p3": 0,
+    "strict_4_6_3_p3": 0,
+    "strict_5_6_4_p4": 0,
+    "relaxed_4_5_3_p3": 1,
+    "relaxed_4_6_3_p3": 0,
+    "relaxed_5_6_4_p4": 0
+  }
+}
